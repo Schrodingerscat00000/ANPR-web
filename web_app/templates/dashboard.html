@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ANPR System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Statistics Cards -->
+    <div class="col-md-3 mb-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.total_vehicles }}</h4>
+                        <p>Total Vehicles</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-car fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.today_entries }}</h4>
+                        <p>Today's Entries</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-sign-in-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.active_today }}</h4>
+                        <p>Active Today</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.registered_vehicles }}</h4>
+                        <p>Registered</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-database fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <a href="{{ url_for('search') }}" class="btn btn-primary btn-lg w-100 mb-2">
+                    <i class="fas fa-search"></i> Search by Plate
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <a href="{{ url_for('search_datetime') }}" class="btn btn-info btn-lg w-100 mb-2">
+                    <i class="fas fa-calendar-alt"></i> Search by DateTime
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <a href="{{ url_for('video_processing') }}" class="btn btn-success btn-lg w-100 mb-2">
+                    <i class="fas fa-video"></i> Process Video
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Detections with OUT Time -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history"></i> Recent Detections</h5>
+                <a href="{{ url_for('search_datetime') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Plate Number</th>
+                                <th>Owner</th>
+                                <th>Department</th>
+                                <th>IN Time</th>
+                                <th>OUT Time</th>
+                                <th>Duration</th>
+                                <th>Confidence</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for detection in detections %}
+                            <tr>
+                                <td>
+                                    <strong>{{ detection.plate_number }}</strong>
+                                </td>
+                                <td>{{ detection.owner_name or 'Unknown' }}</td>
+                                <td>{{ detection.department or 'N/A' }}</td>
+                                <td>
+                                    <small>{{ detection.in_time }}</small>
+                                </td>
+                                <td>
+                                    {% if detection.out_time %}
+                                        <small>{{ detection.out_time }}</small>
+                                    {% else %}
+                                        <span class="badge bg-warning">Active</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if detection.duration_minutes %}
+                                        <span class="badge bg-info">{{ "%.1f"|format(detection.duration_minutes) }} min</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if detection.confidence > 0.7 else 'warning' }}">
+                                        {{ "%.2f"|format(detection.confidence) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('vehicle_details', plate_number=detection.plate_number) }}" 
+                                       class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-info-circle"></i> Details
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

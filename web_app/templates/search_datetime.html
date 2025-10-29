@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Search by DateTime - ANPR System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-calendar-alt"></i> Search by DateTime Range</h4>
+            </div>
+            <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('search_datetime') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="start_datetime" class="form-label">Start DateTime</label>
+                            <input type="datetime-local" class="form-control" id="start_datetime" 
+                                   name="start_datetime" value="{{ default_start }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="end_datetime" class="form-label">End DateTime</label>
+                            <input type="datetime-local" class="form-control" id="end_datetime" 
+                                   name="end_datetime" value="{{ default_end }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-text">
+                            Search for all vehicle entries between the selected date and time
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Search DateTime Range
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Search Tips</h5>
+            </div>
+            <div class="card-body">
+                <ul>
+                    <li>Search for vehicles that entered within a specific time period</li>
+                    <li>Default range is last 24 hours</li>
+                    <li>Results will show both IN and OUT times</li>
+                    <li>You can export results to CSV for further analysis</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

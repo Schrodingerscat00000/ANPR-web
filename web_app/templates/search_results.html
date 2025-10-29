@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results - ANPR System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4><i class="fas fa-search"></i> Search Results</h4>
+                <span class="badge bg-primary">{{ detections|length }} records found</span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    Showing results from <strong>{{ start_date }}</strong> to <strong>{{ end_date }}</strong>
+                </div>
+
+                {% if detections %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Plate Number</th>
+                                <th>Owner</th>
+                                <th>Department</th>
+                                <th>IN Time</th>
+                                <th>OUT Time</th>
+                                <th>Duration</th>
+                                <th>Confidence</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for detection in detections %}
+                            <tr>
+                                <td>
+                                    <strong class="text-primary">{{ detection.plate_number }}</strong>
+                                </td>
+                                <td>
+                                    {% if detection.owner_name %}
+                                        {{ detection.owner_name }}
+                                    {% else %}
+                                        <span class="text-muted">Unknown</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if detection.department %}
+                                        <span class="badge bg-secondary">{{ detection.department }}</span>
+                                    {% else %}
+                                        <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small>{{ detection.in_time }}</small>
+                                </td>
+                                <td>
+                                    {% if detection.out_time %}
+                                        <small>{{ detection.out_time }}</small>
+                                    {% else %}
+                                        <span class="badge bg-warning">Active</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if detection.duration_minutes %}
+                                        <span class="badge bg-info">{{ "%.1f"|format(detection.duration_minutes) }} min</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if detection.confidence > 0.7 else 'warning' }}">
+                                        {{ "%.2f"|format(detection.confidence) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('vehicle_details', plate_number=detection.plate_number) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-info-circle"></i> Details
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Export Options -->
+                <div class="mt-3">
+                    <button class="btn btn-success" onclick="exportToCSV()">
+                        <i class="fas fa-download"></i> Export to CSV
+                    </button>
+                    <button class="btn btn-danger" onclick="window.print()">
+                        <i class="fas fa-print"></i> Print Report
+                    </button>
+                </div>
+
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Results Found</h4>
+                    <p class="text-muted">No vehicle entries found for the selected date range.</p>
+                    <a href="{{ url_for('search') }}" class="btn btn-primary">
+                        <i class="fas fa-search"></i> New Search
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="mt-3">
+            <a href="{{ url_for('search') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Search
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function exportToCSV() {
+    // Simple CSV export functionality
+    const rows = [];
+    const headers = ['Plate Number', 'Owner', 'Department', 'IN Time', 'OUT Time', 'Duration', 'Confidence'];
+    
+    // Add headers
+    rows.push(headers.join(','));
+    
+    // Add data rows
+    //{% for detection in detections %}
+    rows.push([
+        '{{ detection.plate_number }}',
+        '{{ detection.owner_name or "Unknown" }}',
+        '{{ detection.department or "N/A" }}',
+        '{{ detection.in_time }}',
+        '{{ detection.out_time or "Active" }}',
+        '{{ detection.duration_minutes or "0" }}',
+        '{{ detection.confidence }}'
+    ].join(','));
+    //{% endfor %}
+    
+    // Create and download CSV file
+    const csvContent = "data:text/csv;charset=utf-8," + rows.join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "anpr_search_results_{{ start_date }}_to_{{ end_date }}.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>
+{% endblock %}

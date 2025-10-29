@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}{{ vehicle.plate_number }} - ANPR System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-car"></i> Vehicle Information</h5>
+            </div>
+            <div class="card-body">
+                {% if vehicle %}
+                <table class="table table-borderless">
+                    <tr>
+                        <th>Plate Number:</th>
+                        <td><strong>{{ vehicle.plate_number }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Owner:</th>
+                        <td>{{ vehicle.owner_name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Department:</th>
+                        <td>{{ vehicle.department }}</td>
+                    </tr>
+                    <tr>
+                        <th>Designation:</th>
+                        <td>{{ vehicle.designation }}</td>
+                    </tr>
+                    <tr>
+                        <th>Phone:</th>
+                        <td>{{ vehicle.phone_number }}</td>
+                    </tr>
+                    <tr>
+                        <th>Vehicle Type:</th>
+                        <td>{{ vehicle.vehicle_type }}</td>
+                    </tr>
+                    <tr>
+                        <th>Model:</th>
+                        <td>{{ vehicle.vehicle_model }}</td>
+                    </tr>
+                    <tr>
+                        <th>Color:</th>
+                        <td>{{ vehicle.vehicle_color }}</td>
+                    </tr>
+                    <tr>
+                        <th>Status:</th>
+                        <td>
+                            <span class="badge bg-{{ 'success' if vehicle.is_authorized else 'danger' }}">
+                                {{ 'Authorized' if vehicle.is_authorized else 'Unauthorized' }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    No vehicle information found for this plate number.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> Recent Activity</h5>
+            </div>
+            <div class="card-body">
+                {% if detections %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Status</th>
+                                <th>Duration</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for detection in detections %}
+                            <tr>
+                                <td>{{ detection.in_time }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if detection.status == 'IN' else 'info' }}">
+                                        {{ detection.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if detection.duration_minutes %}
+                                        {{ "%.1f"|format(detection.duration_minutes) }} min
+                                    {% else %}
+                                        Ongoing
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if detection.confidence > 0.7 else 'warning' }}">
+                                        {{ "%.2f"|format(detection.confidence) }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> 
+                    No recent activity found for this vehicle.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+        
+        {% if vehicle %}
+        <button class="btn btn-warning">
+            <i class="fas fa-edit"></i> Edit Information
+        </button>
+        {% else %}
+        <button class="btn btn-success">
+            <i class="fas fa-plus"></i> Add Vehicle Information
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
