@@ -6,7 +6,9 @@ import os
 import sys
 import os
 from werkzeug.utils import secure_filename
-from ai_process.video_processor import VideoANPRProcessor
+#from ai_process.video_processor import VideoANPRProcessor
+from ai_process.main_processor import VideoANPRProcessor
+
 
 # Add current directory to path so imports work
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
