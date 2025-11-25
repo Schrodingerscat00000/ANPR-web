@@ -121,6 +121,7 @@
                                 <th>OUT Time</th>
                                 <th>Duration</th>
                                 <th>Confidence</th>
+                                <th>Snapshot</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -150,9 +151,21 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <span class="badge bg-{{ 'success' if detection.confidence > 0.7 else 'warning' }}">
+                                    <span class="badge bg-{{ 'success' if detection.confidence > 0.9 else 'warning' }}">
                                         {{ "%.2f"|format(detection.confidence) }}
                                     </span>
+                                </td>
+                                <td>
+                                    {% if detection.image_path %}
+                                        <a href="{{ url_for('static', filename=detection.image_path) }}" target="_blank">
+                                            <img src="{{ url_for('static', filename=detection.image_path) }}" 
+                                                 alt="Car Snapshot" 
+                                                 class="img-thumbnail" 
+                                                 style="max-width: 100px; cursor: pointer;">
+                                        </a>
+                                    {% else %}
+                                        <span class="text-muted">No snapshot</span>
+                                    {% endif %}
                                 </td>
                                 <td>
                                     <a href="{{ url_for('vehicle_details', plate_number=detection.plate_number) }}" 

@@ -91,16 +91,16 @@ class ANPRDatabase:
         conn.close()
     
     def add_plate_detection(self, plate_number, confidence, in_time, out_time=None, 
-                          duration_minutes=None, status='IN', source='video'):
+                          duration_minutes=None, status='IN', source='video', image_path=None):
         """Add plate detection to database"""
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         
         cursor.execute('''
             INSERT INTO plate_detections 
-            (plate_number, confidence, in_time, out_time, duration_minutes, status, source)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ''', (plate_number, confidence, in_time, out_time, duration_minutes, status, source))
+            (plate_number, confidence, in_time, out_time, duration_minutes, status, source, image_path)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (plate_number, confidence, in_time, out_time, duration_minutes, status, source, image_path))
         
         conn.commit()
         conn.close()

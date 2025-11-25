@@ -274,7 +274,12 @@ class VideoANPRProcessor:
                     if plate_crop.size == 0: continue
                     
                     # Extract text
-                    license_number, ocr_confidence = self.extract_license_text(plate_crop)
+                    # Handle both 2-value and 3-value return from OCR
+                    ocr_result = self.extract_license_text(plate_crop)
+                    if len(ocr_result) == 3:
+                        license_number, ocr_confidence, _ = ocr_result  # Unpack 3rd value (details) but ignore it
+                    else:
+                        license_number, ocr_confidence = ocr_result  # Standard 2-value result
                     is_valid = self.is_valid_plate(license_number, ocr_confidence)
                     
                     # Log valid detections

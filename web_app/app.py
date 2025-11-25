@@ -1,10 +1,12 @@
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_file
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from datetime import datetime, timedelta
 import sqlite3
 import os
 import sys
 import os
+import threading
+import time
 from werkzeug.utils import secure_filename
 #from ai_process.video_processor import VideoANPRProcessor
 from ai_process.main_processor import VideoANPRProcessor
@@ -15,6 +17,22 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ai_process.database import ANPRDatabase
 from web_app.auth import AuthManager, User
+from web_app.realtime_video_processor import start_video_processing, get_processing_status, get_current_frame
+
+# Initialize directories for real-time processing
+def setup_directories():
+    """Create necessary directories for real-time video processing"""
+    directories = [
+        'static/processed_frames',
+        'uploads',
+        'temp'
+    ]
+    
+    for directory in directories:
+        os.makedirs(directory, exist_ok=True)
+
+# Initialize on startup
+setup_directories()
 
 app = Flask(__name__)
 app.secret_key = 'anpr-system-secret-key-2024-change-in-production'
@@ -272,13 +290,13 @@ def reset_db():
 @app.route('/video-processing')
 @login_required
 def video_processing():
-    """Video processing page"""
-    return render_template('video_processing.html', current_user=current_user)
+    """Video processing page with real-time visualization"""
+    return render_template('video_processing_realtime.html', current_user=current_user)
 
 @app.route('/api/process-video', methods=['POST'])
 @login_required
 def api_process_video():
-    """API endpoint to process uploaded video"""
+    """API endpoint to process uploaded video with real-time streaming"""
     if 'video' not in request.files:
         return jsonify({'error': 'No video file provided'}), 400
     
@@ -296,20 +314,63 @@ def api_process_video():
     video_file.save(video_path)
     
     try:
-        # Process video with configured model path
-        processor = VideoANPRProcessor(MODEL_PATH)
+        # Start real-time processing
+        success = start_video_processing(video_path)
         
-        # Process video (this will take time)
-        plates_detected = processor.process_video(video_path, process_every_n=3)
-        
-        return jsonify({
-            'success': True,
-            'message': f'Video processed successfully. Detected {plates_detected} unique plates.',
-            'plates_detected': plates_detected
-        })
+        if success:
+            return jsonify({
+                'success': True,
+                'message': 'Real-time video processing started successfully!',
+                'video_path': video_path,
+                'realtime_mode': True
+            })
+        else:
+            return jsonify({'error': 'Failed to start video processing'}), 500
         
     except Exception as e:
         return jsonify({'error': f'Video processing failed: {str(e)}'}), 500
+
+@app.route('/api/realtime-status')
+@login_required
+def api_realtime_status():
+    """Get real-time processing status"""
+    try:
+        status = get_processing_status()
+        return jsonify(status)
+    except Exception as e:
+        return jsonify({'error': f'Failed to get status: {str(e)}'}), 500
+
+@app.route('/api/realtime-frame')
+@login_required
+def api_realtime_frame():
+    """Get current processed frame for real-time display"""
+    try:
+        frame_data = get_current_frame()
+        if frame_data:
+            return jsonify(frame_data)
+        else:
+            return jsonify({'error': 'No frame available'}), 404
+    except Exception as e:
+        return jsonify({'error': f'Failed to get frame: {str(e)}'}), 500
+
+@app.route('/api/stop-processing', methods=['POST'])
+@login_required
+def api_stop_processing():
+    """Stop video processing"""
+    try:
+        # Import here to avoid circular import
+        import sys
+        import os
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+        
+        from web_app.realtime_video_processor import web_processor
+        if web_processor:
+            web_processor.stop_processing()
+            return jsonify({'success': True, 'message': 'Processing stopped'})
+        else:
+            return jsonify({'error': 'No active processing'}), 404
+    except Exception as e:
+        return jsonify({'error': f'Failed to stop processing: {str(e)}'}), 500
 
 @app.route('/search-datetime', methods=['GET', 'POST'])
 @login_required
